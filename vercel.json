@@ -1,1 +1,1 @@
-{"functions":{"api/bune.js":{"maxDuration":30}}}
+{"functions": {"api/bune.js": {"maxDuration": 30, "includeFiles": "api/_livro/**"}}}

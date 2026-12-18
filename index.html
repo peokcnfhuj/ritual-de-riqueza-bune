@@ -677,6 +677,7 @@ window.__buneConta={
   autorizado:autorizado,
   podeAbrir:podeAbrir,
   salvarProgresso:salvarProgresso,
+  chamar:chamar,
   usuario:function(){return usuario;}
 };
 function restaurarSessao(){
@@ -708,10 +709,11 @@ function draw(){book.style.transform='rotateX('+rx.toFixed(2)+'deg) rotateY('+ry
  var c=Math.abs(Math.cos(ry*Math.PI/180));shadow.style.transform='scaleX('+(0.55+0.45*c).toFixed(3)+')';shadow.style.opacity=(0.45+0.55*c).toFixed(3)}
 function setStopped(v){stopped=v;scene.classList.toggle('stopped',v&&!opening);
  if(v){resumeAt=performance.now()+7000;preloadPages()}}
-function preloadPages(){if(window.__buneConta&&!window.__buneConta.autorizado())return;
+function preloadPages(){if(!window.__buneConta||!window.__buneConta.autorizado())return;
  if(preloaded||(window.__BP&&window.__BP[2])){preloaded=true;setInside();return}
- preloaded=true;var sc=document.createElement('script');sc.src='livro/paginas-01.js';
- sc.onload=setInside;document.head.appendChild(sc)}
+ preloaded=true;window.__buneConta.chamar({acao:'paginas',parte:1}).then(function(d){
+  window.__BP=window.__BP||{};d.paginas.forEach(function(srcPg,i){window.__BP[i+1]=srcPg;});setInside();
+ }).catch(function(){preloaded=false;});}
 function setInside(){if(window.__BP&&window.__BP[2])document.getElementById('faceInside').style.backgroundImage='url('+window.__BP[2]+')'}
 draw();if(stopped)setStopped(true);
 new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)preloadPages()},{threshold:.15}).observe(scene);
@@ -821,13 +823,11 @@ function ensure(p){
   var n=partOf(p);
   if(loaded[n])return Promise.resolve();
   if(loadingParts[n])return loadingParts[n];
-  loadingParts[n]=new Promise(function(res,rej){
-    var s=document.createElement('script');
-    s.src='livro/paginas-'+String(n).padStart(2,'0')+'.js';
-    s.onload=function(){loaded[n]=true;res()};
-    s.onerror=function(){delete loadingParts[n];rej(new Error('parte '+n))};
-    document.head.appendChild(s);
-  });
+  loadingParts[n]=window.__buneConta.chamar({acao:'paginas',parte:n}).then(function(d){
+    window.__BP=window.__BP||{};
+    d.paginas.forEach(function(srcPg,i){window.__BP[(n-1)*PER+i+1]=srcPg;});
+    loaded[n]=true;
+  }).catch(function(e){delete loadingParts[n];throw e;});
   return loadingParts[n];
 }
 function src(p){return (window.__BP||{})[p]||''}
